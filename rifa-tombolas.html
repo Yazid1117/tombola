@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rifa de fin de año</title>
+<meta name="claude:search" content="Página de rifa con dos tómbolas giratorias de bolitas que giran al mismo tiempo: una elige al azar un nombre de la lista de participantes y la otra le asigna un premio. Se pueden editar las listas de nombres y premios, quitar a los ganadores y ver el historial. Estilo festivo en rojo, crema y dorado, parecido a una tómbola de lotería o sorteo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#8a1630,#3a0812);--ink:#fff7ea;--paper:light-dark(#fff7ea,#1f0a0f);--pink:light-dark(#2a0d12,#fff1e0);--gold:#ffc83d;--soft:light-dark(#f3e4cc,#3a1a20);--line:light-dark(#e2cfae,#55303a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0}
+button,textarea{font:inherit}
+button{min-height:44px;border:0;border-radius:999px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:auto;padding:22px 16px 6px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px);font-weight:800}
+header p{margin:0;opacity:.85;max-width:52ch}
+</style>
+<header>
+  <h1>Rifa de fin de año</h1>
+</header>
+
+<style>
+.stage{max-width:1240px;margin:auto;padding:12px 16px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.drum{background:rgba(0,0,0,.18);border-radius:28px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px;transition:opacity .3s}
+.drum.off{opacity:.45}
+.drum h2{font-size:28px;font-weight:700;display:flex;gap:10px;align-items:center}
+.num{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--gold);color:#3a0812;font-size:22px}
+.wheel{position:relative;width:100%;max-width:440px;aspect-ratio:1}
+.wheel canvas{width:100%;height:100%;display:block}
+.spin{background:var(--gold);color:#3a0812;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:22px;padding:6px 34px;box-shadow:0 5px 0 #b8861a}
+.spin:active{translate:0 3px;box-shadow:0 2px 0 #b8861a}
+.spin:disabled{opacity:.5;cursor:not-allowed}
+.status{min-height:2.2em;text-align:center;font-size:20px;font-weight:700}
+.status b{color:var(--gold)}
+.count{font-size:14px;opacity:.8}
+.go{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px}
+#go{font-size:clamp(22px,3vw,28px);padding:10px 44px}
+</style>
+<main class="stage">
+  <section class="drum" id="d1">
+    <h2><span class="num">1</span> ¿Quién pasa?</h2>
+    <div class="wheel"><canvas id="w1"></canvas></div>
+    <div class="count" id="c1"></div>
+  </section>
+  <section class="drum" id="d2">
+    <h2><span class="num">2</span> ¿Qué se lleva?</h2>
+    <div class="wheel"><canvas id="w2"></canvas></div>
+    <div class="count" id="c2"></div>
+  </section>
+  <div class="go">
+    <button class="spin" id="go">Girar las dos tómbolas</button>
+    <div class="status" id="st">Un giro saca al trabajador y su premio al mismo tiempo</div>
+  </div>
+</main>
+
+<style>
+.panel{background:var(--paper);color:var(--pink)}
+.panel>div{max-width:1240px;margin:auto;padding:28px 16px 36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.panel h2{font-size:26px;font-weight:700;margin-bottom:8px}
+.panel textarea{width:100%;height:220px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--soft);color:inherit;font-size:16px;resize:vertical}
+.hint{font-size:13px;opacity:.75;margin:6px 0 0}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.opts label{display:flex;gap:10px;align-items:center;min-height:36px}
+.opts input{width:22px;height:22px;accent-color:#8a1630}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ghost{background:transparent;border:2px solid var(--line);color:inherit;padding:0 18px;font-weight:700}
+ol.hist{margin:0;padding-left:1.4em}
+ol.hist li{padding:6px 0;border-bottom:1px solid var(--line)}
+ol.hist b{color:#8a1630}
+:root[data-theme=dark] ol.hist b{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) ol.hist b{color:var(--gold)}}
+.empty{opacity:.6}
+</style>
+<section class="panel">
+  <div>
+    <div>
+      <h2>Trabajadores</h2>
+      <textarea id="names" aria-label="Nombres, uno por línea"></textarea>
+    </div>
+    <div>
+      <h2>Premios</h2>
+      <textarea id="prizes" aria-label="Premios, uno por línea"></textarea>
+      <p class="hint">Uno por línea. Si un premio se repite, escríbelo varias veces.</p>
+      <div class="opts">
+      </div>
+    </div>
+    <div>
+      <h2>Ganadores</h2>
+      <ol class="hist" id="hist"></ol>
+      <p class="empty" id="none">Todavía no hay ganadores.</p>
+      <div class="row">
+        <button class="ghost" id="undo">Deshacer último</button>
+        <button class="ghost" id="copy">Copiar lista</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pop{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,3,8,.75);padding:16px;z-index:5}
+.pop.on{display:grid}
+.balls{display:flex;justify-content:center;gap:10px;margin:-74px 0 12px}
+.ball{width:92px;height:92px;border-radius:50%;border:6px solid var(--paper);box-shadow:inset -10px -12px 0 rgba(0,0,0,.18)}
+.card{background:var(--paper);color:var(--pink);border-radius:28px;padding:28px 24px;text-align:center;max-width:640px;width:100%;border:6px solid var(--gold);animation:pop .4s ease-out;margin-top:50px}
+.card p{margin:0 0 6px;font-size:18px}
+.card .big{font-size:clamp(32px,7vw,52px);font-weight:800;color:#8a1630;margin:4px 0 14px;overflow-wrap:anywhere}
+:root[data-theme=dark] .card .big{color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card .big{color:var(--gold)}}
+@keyframes pop{from{scale:.7;opacity:0}}
+</style>
+<div class="pop" id="pop" role="dialog" aria-modal="true" aria-label="Resultado de la rifa">
+  <div class="card">
+    <div class="balls"><div class="ball" id="pball"></div><div class="ball" id="pball2"></div></div>
+    <p>¡Felicidades!</p>
+    <div class="big" id="pt"></div>
+    <p>se lleva</p>
+    <div class="big" id="pb"></div>
+    <button class="spin" id="pok">Continuar</button>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SAMPLE_N=[];
+const SAMPLE_P=[];
+const COLORS=["#ffc83d","#fff7ea","#e8364f","#2e7d4f","#ffd98a","#c2183a"];
+const DARK=new Set(["#e8364f","#2e7d4f","#c2183a"]);
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let names=load("rifa.names",SAMPLE_N), prizes=load("rifa.prizes",SAMPLE_P), hist=load("rifa.hist",[]);
+let busy=false;
+$("names").value=names.join("\n");$("prizes").value=prizes.join("\n");
+
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+
+function makeDrum(cv,palette){
+  const D={cv,ctx:cv.getContext("2d"),balls:[],th:0,om:0,count:0,out:null};
+  let s=0,C,R,b,last=performance.now();
+  const geo=()=>{s=cv.clientWidth;C={x:s/2,y:s*0.43};R=s*0.36;b=R*Math.min(0.13,0.62/Math.sqrt(Math.max(1,Math.min(D.count,48))))};
+  D.set=n=>{
+    D.count=n;geo();const want=Math.min(n,48);
+    while(D.balls.length>want)D.balls.pop();
+    while(D.balls.length<want)D.balls.push({x:C.x+(Math.random()-.5)*R,y:C.y+R*0.4*Math.random(),vx:0,vy:0,c:palette[D.balls.length%palette.length]});
+  };
+  const phys=dt=>{
+    const g=R*7,B=D.balls,n=B.length;
+    for(const p of B){
+      p.vy+=g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+      const dx=p.x-C.x,dy=p.y-C.y,L=Math.hypot(dx,dy)||1,lim=R-b-4;
+      if(L>lim){
+        const nx=dx/L,ny=dy/L;p.x=C.x+nx*lim;p.y=C.y+ny*lim;
+        const vn=p.vx*nx+p.vy*ny;if(vn>0){p.vx-=1.5*vn*nx;p.vy-=1.5*vn*ny}
+        const tx=-ny,ty=nx,vt=p.vx*tx+p.vy*ty,k=(D.om*R-vt)*0.3;
+        p.vx+=k*tx;p.vy+=k*ty;
+      }
+    }
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const p=B[i],q=B[j],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
+      if(d>0&&d<2*b){
+        const nx=dx/d,ny=dy/d,o=(2*b-d)/2;
+        p.x-=nx*o;p.y-=ny*o;q.x+=nx*o;q.y+=ny*o;
+        const rv=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny;
+        if(rv<0){const im=-rv*0.8;p.vx-=im*nx;p.vy-=im*ny;q.vx+=im*nx;q.vy+=im*ny}
+      }
+    }
+  };
+  const ballAt=(c,x,y,r,col)=>{
+    c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();
+    c.beginPath();c.arc(x-r*.3,y-r*.3,r*.35,0,7);c.fillStyle="rgba(255,255,255,.55)";c.fill();
+    c.lineWidth=Math.max(1,r*.08);c.strokeStyle="rgba(58,8,18,.45)";c.beginPath();c.arc(x,y,r,0,7);c.stroke();
+  };
+  D.draw=()=>{
+    const dpr=devicePixelRatio||1;
+    if(!cv.clientWidth)return;
+    if(cv.width!==Math.round(cv.clientWidth*dpr)){cv.width=Math.round(cv.clientWidth*dpr);cv.height=cv.width;geo()}
+    const c=D.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,s,s);
+    // stand
+    c.lineCap="round";c.strokeStyle="#ffc83d";c.lineWidth=s*0.035;
+    c.beginPath();c.moveTo(C.x,C.y);c.lineTo(C.x-R*0.75,s*0.95);c.moveTo(C.x,C.y);c.lineTo(C.x+R*0.75,s*0.95);c.stroke();
+    c.fillStyle="#3a0812";c.fillRect(s*0.12,s*0.93,s*0.76,s*0.05);
+    // tray
+    c.fillStyle="#ffc83d";c.beginPath();c.ellipse(C.x,s*0.91,R*0.42,s*0.035,0,0,7);c.fill();
+    // drum back
+    c.beginPath();c.arc(C.x,C.y,R,0,7);c.fillStyle="rgba(255,247,234,.12)";c.fill();
+    // balls
+    for(const p of D.balls)ballAt(c,p.x,p.y,b,p.c);
+    if(D.out)ballAt(c,D.out.x,D.out.y,D.out.r,D.out.c);
+    // cage
+    c.save();c.translate(C.x,C.y);c.rotate(D.th);
+    c.strokeStyle="rgba(255,247,234,.8)";c.lineWidth=Math.max(2,s*0.008);
+    for(let k=0;k<8;k++){const a=k*Math.PI/4;c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(a)*R,Math.sin(a)*R);c.stroke()}
+    c.beginPath();c.arc(0,0,R*0.55,0,7);c.stroke();
+    c.restore();
+    c.lineWidth=s*0.03;c.strokeStyle="#ffc83d";c.beginPath();c.arc(C.x,C.y,R,0,7);c.stroke();
+    // hub + crank
+    c.save();c.translate(C.x,C.y);c.rotate(D.th);
+    c.lineWidth=s*0.02;c.strokeStyle="#3a0812";c.beginPath();c.moveTo(0,0);c.lineTo(R*0.35,0);c.stroke();
+    c.fillStyle="#3a0812";c.beginPath();c.arc(R*0.35,0,s*0.025,0,7);c.fill();c.restore();
+    c.beginPath();c.arc(C.x,C.y,s*0.035,0,7);c.fillStyle="#ffc83d";c.fill();
+    // count
+    c.fillStyle="#fff7ea";c.font=`800 ${s*0.06}px "Baloo 2",sans-serif`;c.textAlign="center";c.textBaseline="middle";
+    if(!D.count)c.fillText("Vacía",C.x,C.y);
+  };
+  const loop=t=>{
+    const dt=Math.min(0.033,(t-last)/1000);last=t;
+    if(s){for(let k=0;k<3;k++)phys(dt/3);D.th+=D.om*dt}
+    D.draw();requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  D.spin=()=>new Promise(res=>{
+    const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const dur=reduce?200:3800,t0=performance.now(),peak=6.5;
+    const tick=t=>{
+      const p=Math.min(1,(t-t0)/dur);
+      D.om=peak*Math.min(1,p/0.15)*Math.min(1,(1-p)/0.35);
+      if(p<1)return requestAnimationFrame(tick);
+      D.om=0;
+      const col=palette[Math.floor(Math.random()*palette.length)];
+      if(D.balls.length)D.balls.pop();
+      const o={x:C.x,y:C.y+R*0.5,r:b,c:col};D.out=o;
+      const t1=performance.now(),d2=reduce?10:900;
+      const fly=t=>{
+        const q=Math.min(1,(t-t1)/d2),e=1-(1-q)**3;
+        o.x=C.x+R*0.0*e;o.y=C.y+R*0.5+(s*0.88-(C.y+R*0.5))*e-Math.sin(q*Math.PI)*R*0.25;o.r=b*(1+e*0.6);
+        if(q<1)return requestAnimationFrame(fly);
+        res(col);
+      };
+      requestAnimationFrame(fly);
+    };
+    requestAnimationFrame(tick);
+  });
+  return D;
+}
+const W1=makeDrum($("w1"),["#ffc83d","#fff7ea","#e8364f","#ffd98a","#f28b9b"]),W2=makeDrum($("w2"),["#ffc83d","#2e9e5f","#fff7ea","#4fb3e8","#ffd98a"]);
+
+function sync(){
+  W1.set(names.length);W2.set(prizes.length);
+  $("c1").textContent=`${names.length} participante${names.length===1?"":"s"}`;
+  $("c2").textContent=`${prizes.length} premio${prizes.length===1?"":"s"}`;
+  $("go").disabled=busy||!names.length||!prizes.length;
+  const h=$("hist");h.replaceChildren();
+  hist.forEach(x=>{const li=document.createElement("li");const b=document.createElement("b");b.textContent=x.n;li.append(b," — ",x.p);h.append(li)});
+  $("none").style.display=hist.length?"none":"";
+  $("undo").disabled=!hist.length;
+  save("rifa.names",names);save("rifa.prizes",prizes);save("rifa.hist",hist);
+}
+const ro=new ResizeObserver(()=>{W1.set(names.length);W2.set(prizes.length)});ro.observe($("w1"));ro.observe($("w2"));
+
+const parse=v=>v.split("\n").map(s=>s.trim()).filter(Boolean);
+$("names").addEventListener("input",e=>{if(busy)return;names=parse(e.target.value);sync()});
+$("prizes").addEventListener("input",e=>{if(busy)return;prizes=parse(e.target.value);sync()});
+
+let after=null;
+function show(who,prize,c1,c2,fn){$("pball").style.background=c1;$("pball2").style.background=c2;$("pt").textContent=who;$("pb").textContent=prize;after=fn;$("pop").classList.add("on");$("pok").focus()}
+$("pok").addEventListener("click",()=>{$("pop").classList.remove("on");const f=after;after=null;f&&f()});
+
+$("go").addEventListener("click",async()=>{
+  if(busy||!names.length||!prizes.length)return;
+  busy=true;sync();$("st").textContent="Girando…";
+  const i=rnd(names.length),j=rnd(prizes.length);
+  const [c1,c2]=await Promise.all([W1.spin(),W2.spin()]);
+  const who=names[i],prize=prizes[j];busy=false;W1.out=null;W2.out=null;
+  show(who,prize,c1,c2,()=>{
+    hist.unshift({n:who,p:prize});
+    if($("rmN").checked)names.splice(i,1);
+    if($("rmP").checked)prizes.splice(j,1);
+    $("names").value=names.join("\n");$("prizes").value=prizes.join("\n");
+    $("st").replaceChildren("Último: ",Object.assign(document.createElement("b"),{textContent:who})," — "+prize);
+    sync();$("go").focus();
+  });
+});
+
+$("undo").addEventListener("click",()=>{
+  if(busy||!hist.length)return;
+  const x=hist.shift();
+  if($("rmN").checked&&!names.includes(x.n))names.push(x.n);
+  if($("rmP").checked)prizes.push(x.p);
+  $("names").value=names.join("\n");$("prizes").value=prizes.join("\n");
+  sync();
+});
+
+$("copy").addEventListener("click",async()=>{
+  const txt=hist.slice().reverse().map((x,k)=>`${k+1}. ${x.n} — ${x.p}`).join("\n")||"Sin ganadores";
+  try{await navigator.clipboard.writeText(txt);$("copy").textContent="¡Copiada!"}catch(e){$("copy").textContent="No se pudo copiar"}
+  setTimeout(()=>$("copy").textContent="Copiar lista",1600);
+});
+
+sync();
+}
+</script>
+</body>
+</html>
