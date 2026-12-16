@@ -27,6 +27,7 @@ header p{margin:0;opacity:.85;max-width:52ch}
 </style>
 <header>
   <h1>Rifa de fin de año</h1>
+  <p>Las dos tómbolas giran juntas: una saca al trabajador y la otra su premio.</p>
 </header>
 
 <style>
@@ -86,12 +87,15 @@ ol.hist b{color:#8a1630}
     <div>
       <h2>Trabajadores</h2>
       <textarea id="names" aria-label="Nombres, uno por línea"></textarea>
+      <p class="hint">Uno por línea. Los nombres que vienen son de ejemplo: cámbialos por los reales.</p>
     </div>
     <div>
       <h2>Premios</h2>
       <textarea id="prizes" aria-label="Premios, uno por línea"></textarea>
       <p class="hint">Uno por línea. Si un premio se repite, escríbelo varias veces.</p>
       <div class="opts">
+        <label><input type="checkbox" id="rmN" checked> Quitar al ganador de la tómbola 1</label>
+        <label><input type="checkbox" id="rmP" checked> Quitar el premio entregado de la tómbola 2</label>
       </div>
     </div>
     <div>
@@ -107,11 +111,13 @@ ol.hist b{color:#8a1630}
 </section>
 
 <style>
-.pop{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,3,8,.75);padding:16px;z-index:5}
-.pop.on{display:grid}
+.pop{position:fixed;inset:0;display:none;background:rgba(20,3,8,.75);padding:16px;z-index:5;overflow-y:auto;padding-top:70px;overscroll-behavior:contain}
+.pop.on{display:flex}
 .balls{display:flex;justify-content:center;gap:10px;margin:-74px 0 12px}
 .ball{width:92px;height:92px;border-radius:50%;border:6px solid var(--paper);box-shadow:inset -10px -12px 0 rgba(0,0,0,.18)}
-.card{background:var(--paper);color:var(--pink);border-radius:28px;padding:28px 24px;text-align:center;max-width:640px;width:100%;border:6px solid var(--gold);animation:pop .4s ease-out;margin-top:50px}
+.card{background:var(--paper);color:var(--pink);border-radius:28px;padding:28px 24px;text-align:center;max-width:640px;width:100%;border:6px solid var(--gold);animation:pop .4s ease-out;margin:auto}
+.tip{font-size:13px;opacity:.6;margin-top:10px}
+@media (max-height:560px){.ball{width:60px;height:60px;border-width:4px}.balls{margin-top:-48px}.card{padding:16px 18px}.pop{padding-top:50px}.card .big{font-size:clamp(26px,5vw,38px);margin:2px 0 8px}.card p{font-size:15px;margin:0 0 2px}}
 .card p{margin:0 0 6px;font-size:18px}
 .card .big{font-size:clamp(32px,7vw,52px);font-weight:800;color:#8a1630;margin:4px 0 14px;overflow-wrap:anywhere}
 :root[data-theme=dark] .card .big{color:var(--gold)}
@@ -126,14 +132,15 @@ ol.hist b{color:#8a1630}
     <p>se lleva</p>
     <div class="big" id="pb"></div>
     <button class="spin" id="pok">Continuar</button>
+    <div class="tip">También puedes presionar Enter o tocar fuera de la tarjeta</div>
   </div>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const SAMPLE_N=[];
-const SAMPLE_P=[];
+const SAMPLE_N=["Ana López","Carlos Ruiz","María Pérez","José Hernández","Lucía Martínez","Pedro Gómez","Sofía Díaz","Juan Cruz","Rosa Jiménez","Luis Vásquez","Elena Santiago","Miguel Ramírez"];
+const SAMPLE_P=["Pantalla 32\"","Licuadora","Despensa","Tarjeta de regalo $500","Cafetera","Bocina Bluetooth","Juego de sartenes","Despensa","Audífonos","Cobija","Tarjeta de regalo $300","Termo"];
 const COLORS=["#ffc83d","#fff7ea","#e8364f","#2e7d4f","#ffd98a","#c2183a"];
 const DARK=new Set(["#e8364f","#2e7d4f","#c2183a"]);
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -219,7 +226,9 @@ function makeDrum(cv,palette){
     D.draw();requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  D.spin=()=>new Promise(res=>{
+  D.spin=()=>new Promise(done=>{
+    let fin=false;const res=c=>{if(!fin){fin=true;D.om=0;done(c)}};
+    setTimeout(()=>res(palette[0]),6500);
     const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
     const dur=reduce?200:3800,t0=performance.now(),peak=6.5;
     const tick=t=>{
@@ -250,6 +259,7 @@ function sync(){
   $("c1").textContent=`${names.length} participante${names.length===1?"":"s"}`;
   $("c2").textContent=`${prizes.length} premio${prizes.length===1?"":"s"}`;
   $("go").disabled=busy||!names.length||!prizes.length;
+  if(!busy&&(!names.length||!prizes.length))$("st").textContent=!names.length?"Ya no quedan trabajadores en la tómbola. Agrega nombres abajo.":"Ya no quedan premios en la tómbola. Agrega premios abajo.";
   const h=$("hist");h.replaceChildren();
   hist.forEach(x=>{const li=document.createElement("li");const b=document.createElement("b");b.textContent=x.n;li.append(b," — ",x.p);h.append(li)});
   $("none").style.display=hist.length?"none":"";
@@ -264,14 +274,19 @@ $("prizes").addEventListener("input",e=>{if(busy)return;prizes=parse(e.target.va
 
 let after=null;
 function show(who,prize,c1,c2,fn){$("pball").style.background=c1;$("pball2").style.background=c2;$("pt").textContent=who;$("pb").textContent=prize;after=fn;$("pop").classList.add("on");$("pok").focus()}
-$("pok").addEventListener("click",()=>{$("pop").classList.remove("on");const f=after;after=null;f&&f()});
+function closePop(){if(!$("pop").classList.contains("on"))return;$("pop").classList.remove("on");const f=after;after=null;f&&f()}
+$("pok").addEventListener("click",closePop);
+$("pop").addEventListener("click",e=>{if(e.target===$("pop"))closePop()});
+document.addEventListener("keydown",e=>{if($("pop").classList.contains("on")&&(e.key==="Enter"||e.key==="Escape"||e.key===" ")){e.preventDefault();closePop()}});
 
 $("go").addEventListener("click",async()=>{
   if(busy||!names.length||!prizes.length)return;
   busy=true;sync();$("st").textContent="Girando…";
   const i=rnd(names.length),j=rnd(prizes.length);
-  const [c1,c2]=await Promise.all([W1.spin(),W2.spin()]);
-  const who=names[i],prize=prizes[j];busy=false;W1.out=null;W2.out=null;
+  let c1="#ffc83d",c2="#ffc83d";
+  try{[c1,c2]=await Promise.all([W1.spin(),W2.spin()])}catch(e){}
+  finally{busy=false;W1.out=null;W2.out=null}
+  const who=names[i],prize=prizes[j];
   show(who,prize,c1,c2,()=>{
     hist.unshift({n:who,p:prize});
     if($("rmN").checked)names.splice(i,1);
